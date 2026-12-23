@@ -1,0 +1,14 @@
+.python_base:
+  image: python:3.14.2-alpine3.23
+  before_script:
+    - python -m pip install --no-cache-dir -r requirements.txt
+
+.python_unit:
+  extends: .python_base
+  script:
+    - python -m unittest discover -s tests -p test_unit.py -v
+
+.python_integration:
+  extends: .python_base
+  script:
+    - python -m unittest discover -s tests -p test_integration.py -v

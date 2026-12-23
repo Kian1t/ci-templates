@@ -1,0 +1,31 @@
+.docker_base:
+  image: docker:28.5.2-cli
+  services:
+    - name: docker:28.5.2-dind
+      alias: docker
+      command: ["--tls=false"]
+      variables:
+        HEALTHCHECK_TCP_PORT: "2375"
+  variables:
+    FF_NETWORK_PER_BUILD: "true"
+    DOCKER_HOST: "tcp://docker:2375"
+    DOCKER_TLS_CERTDIR: ""
+    IMAGE_ARCHIVE: "counter-image.tar"
+  before_script:
+    - docker info --format '{{.ServerVersion}}'
+
+.docker_build:
+  extends: .docker_base
+  script:
+    - docker build --tag "counter:$CI_COMMIT_SHA" .
+    - docker save --output "$IMAGE_ARCHIVE" "counter:$CI_COMMIT_SHA"
+    - chmod 644 "$IMAGE_ARCHIVE"
+  artifacts:
+    paths:
+      - counter-image.tar
+    expire_in: 1 week
+
+.docker_check:
+  extends: .docker_base
+  script:
+    - docker load --input "$IMAGE_ARCHIVE"
